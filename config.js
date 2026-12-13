@@ -1,5 +1,5 @@
-// Datos públicos de Supabase (Project Settings > API). Nunca pongas aquí la clave service_role o secret.
+// Datos públicos de Supabase (Project Settings > API Keys). Nunca pongas aquí una clave secret.
 window.MAK = {
-  url: '',
-  key: ''
+  url: 'https://csnphkrlzpwbskanudau.supabase.co',
+  key: 'sb_publishable_sf_UsC9lCE93nqvJRKVQQw_eT68gG7J'
 };
