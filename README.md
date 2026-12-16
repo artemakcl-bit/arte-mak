@@ -16,3 +16,7 @@ Tienda de arte (cuadros, ilustraciones, ropa intervenida y accesorios) con panel
 5. Completar `config.js` con la Project URL y la clave anon/publishable.
 6. Cloudflare Pages → conectar este repositorio (sin comando de build, carpeta de salida `/`).
 7. Abrir `https://<tu-sitio>/admin/` en el iPad y usar "Compartir → Agregar a pantalla de inicio".
+
+## Licencias de terceros
+
+El quitar fondo con IA usa [@imgly/background-removal](https://github.com/imgly/background-removal-js) (AGPL-3.0), que se carga desde jsDelivr y corre dentro del navegador. Por eso el código de este repositorio es público.

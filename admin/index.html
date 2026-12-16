@@ -214,8 +214,10 @@ nav .foot button{background:none;border:0;color:#fff;text-decoration:underline;p
   <section><h3>Recortar</h3><div class="row" id="ed-asp">
    <button class="btn s" data-a="edAsp" data-id="0">Libre</button><button class="btn s" data-a="edAsp" data-id="1">1:1</button><button class="btn s" data-a="edAsp" data-id="0.8">4:5</button><button class="btn s" data-a="edAsp" data-id="0.75">3:4</button><button class="btn s" data-a="edAsp" data-id="1.7778">16:9</button><button class="btn s on" data-a="edAsp" data-id="-1">Sin recorte</button></div>
    <p class="hint">Arrastra el marco o sus esquinas sobre la foto.</p></section>
-  <section><h3>Fondo</h3><div class="row"><button class="btn s" data-a="edAuto">Quitar fondo</button><button class="btn s" data-a="edMagic" id="ed-magic">Tocar zona a borrar</button></div>
-   <p class="hint">Funciona mejor con fotos sobre una pared o papel liso. Si se borra de más, usa Deshacer y baja la tolerancia.</p>
+  <section><h3>Fondo</h3><div class="row"><button class="btn p s" data-a="edIA" id="ed-ia">Quitar fondo con IA</button></div>
+   <p class="hint">Reconoce la obra o la prenda y borra todo lo demás. La primera vez descarga el modelo (unos 40 MB) y puede tardar un minuto; después es más rápido.</p>
+   <div class="row" style="margin-top:12px"><button class="btn s" data-a="edAuto">Quitar fondo liso</button><button class="btn s" data-a="edMagic" id="ed-magic">Tocar zona a borrar</button></div>
+   <p class="hint">Para retocar: borra zonas de un color parejo. Si se borra de más, usa Deshacer y baja la tolerancia.</p>
    <label style="margin-top:10px">Tolerancia <input type="range" id="ed-tol" min="5" max="120" value="38"></label>
    <h3 style="margin-top:16px">Color de fondo</h3>
    <div class="sw" id="ed-sw"></div></section>
@@ -624,6 +626,16 @@ const E={
  edAsp(a){setCrop(+a)},
  edAuto(){push();const b=ED.base,w=b.width,h=b.height,s=[];const st=Math.max(1,Math.round((w+h)/1200));for(let x=0;x<w;x+=st){s.push(x,(h-1)*w+x)}for(let y=0;y<h;y+=st){s.push(y*w,y*w+w-1)}
   toast('Quitando fondo…',0);setTimeout(()=>{flood(s,+$('#ed-tol').value);if(!ED.bg){ED.bg='#ffffff';swatches()}edDraw();toast('Listo. Elige el color de fondo o toca zonas para borrar más.',4000)},30)},
+ async edIA(_,b){if(ED.busy)return;ED.busy=true;b.disabled=true;
+  try{toast('Preparando la IA…',0);
+   const m=await import('https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm');
+   const src=await new Promise(r=>ED.base.toBlob(r,'image/png'));
+   const out=await m.removeBackground(src,{model:'isnet_quint8',output:{format:'image/png'},
+    progress:(k,c,t)=>{if(t&&/fetch/.test(k))toast('Descargando la IA… '+Math.round(c/t*100)+'%',0);else toast('Quitando el fondo…',0)}});
+   const im=await loadImg(out);push();const c=await toCanvas(im,0);ED.base=c;
+   if(!ED.bg){ED.bg='#ffffff';swatches()}edDraw();toast('Listo. Elige el color de fondo; si quedó algún resto, usa "Tocar zona a borrar".',5000)}
+  catch(e){console.error(e);toast('La IA no pudo procesar esta foto en este equipo. Prueba "Quitar fondo liso". ('+(e.message||e)+')',7000)}
+  finally{ED.busy=false;b.disabled=false}},
  edMagic(){ED.magic=!ED.magic;$('#ed-magic').classList.toggle('on',ED.magic);toast(ED.magic?'Toca la zona de la foto que quieres borrar':'Modo borrar desactivado')},
  edBg(i){ED.bg=SW[+i];swatches();edDraw()},
  async edSave(){const b=$('#ed-save');b.disabled=true;try{const blob=await exportBlob();$('#ed').hidden=true;await ED.done(blob)}catch(e){toast('No se pudo guardar la foto')}b.disabled=false},
