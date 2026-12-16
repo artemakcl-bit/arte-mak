@@ -253,7 +253,7 @@ const money=n=>{const c=S.ajustes.moneda||'CLP';try{return new Intl.NumberFormat
 const short=n=>{try{return new Intl.NumberFormat(LOC[S.ajustes.moneda]||'es',{notation:'compact',maximumFractionDigits:1}).format(n)}catch(e){return Math.round(n)}};
 const fdate=t=>{if(!t)return '';const d=new Date(t);return d.toLocaleDateString('es',{day:'numeric',month:'short'})};
 const ftime=t=>{const d=new Date(t);return d.toLocaleDateString('es',{day:'numeric',month:'short'})+' '+d.toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'})};
-const catName=id=>S.categorias.find(c=>c.id===id)?.nombre||'Sin categoría';
+const cats=()=>[...S.categorias].sort((a,b)=>String(a.nombre||'').localeCompare(String(b.nombre||''),'es',{sensitivity:'base'})); const catName=id=>S.categorias.find(c=>c.id===id)?.nombre||'Sin categoría';
 const hue=s=>{let h=0;for(const ch of String(s))h=(h*31+ch.charCodeAt(0))%360;return h};
 const art=p=>{const h=hue(p.id+p.titulo);return `<div class="art" style="background:linear-gradient(135deg,hsl(${h} 70% 55%),hsl(${(h+70)%360} 65% 40%))">${esc((p.titulo||'?').trim().charAt(0).toUpperCase())}</div>`};
 const cover=p=>p.fotos&&p.fotos[0]?`<img src="${esc(p.fotos[0].url)}" alt="" loading="lazy">`:art(p);
@@ -391,7 +391,7 @@ V.productos=()=>{
  const n=S.productos.length;
  return `<div class="head"><div><h1>Productos</h1><p>${n} obra${n===1?'':'s'} · ${S.productos.filter(p=>p.estado==='publicado').length} publicadas</p></div><div class="row"><button class="btn" data-a="bulk">Subir catálogo de fotos</button><button class="btn p" data-a="newProd">Nuevo producto</button></div></div>
  <div class="row" style="margin-bottom:14px"><input id="q" type="search" placeholder="Buscar por nombre, técnica o descripción" value="${esc(UI.q)}" style="max-width:420px"><select id="fest" style="width:auto"><option value="">Todos los estados</option>${ESTP.map(e=>`<option value="${e}" ${UI.est===e?'selected':''}>${cap(e)}</option>`).join('')}</select></div>
- <div class="chips"><button class="chip ${UI.cat?'':'on'}" data-a="fcat" data-id="">Todas</button>${S.categorias.sort((a,b)=>(a.orden||0)-(b.orden||0)).map(c=>`<button class="chip ${UI.cat===c.id?'on':''}" data-a="fcat" data-id="${esc(c.id)}">${esc(c.nombre)} <span style="opacity:.6">${S.productos.filter(p=>p.categoria===c.id).length}</span></button>`).join('')}</div>
+ <div class="chips"><button class="chip ${UI.cat?'':'on'}" data-a="fcat" data-id="">Todas</button>${cats().map(c=>`<button class="chip ${UI.cat===c.id?'on':''}" data-a="fcat" data-id="${esc(c.id)}">${esc(c.nombre)} <span style="opacity:.6">${S.productos.filter(p=>p.categoria===c.id).length}</span></button>`).join('')}</div>
  ${UI.huerf&&UI.huerf.length?`<div class="empty" style="margin-bottom:22px;border-color:var(--acc)"><h2>Encontramos ${UI.huerf.length} foto${UI.huerf.length>1?'s':''} subida${UI.huerf.length>1?'s':''} sin producto</h2><p>Probablemente son de productos que no alcanzaron a guardarse. Puedo crearlos de nuevo como borradores con esas fotos para que solo completes título y precio.</p><button class="btn p" data-a="recuperar">Recuperar como borradores</button></div>`:''}<div id="pgrid">${pgrid()}</div>`};
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 function pgrid(){
@@ -436,7 +436,7 @@ V.ajustes=()=>{const A=S.ajustes;return `<div class="head"><div><h1>Ajustes</h1>
   <label>WhatsApp<input id="a-wa" value="${esc(A.whatsapp)}" inputmode="tel"></label>
   <label>Instagram<input id="a-ig" value="${esc(A.instagram)}" placeholder="@usuario"></label>
  </div><div class="row" style="margin-top:14px"><button class="btn p" data-a="saveSet">Guardar ajustes</button></div></section>
- <section><h2>Categorías</h2><div class="catl">${S.categorias.sort((a,b)=>(a.orden||0)-(b.orden||0)).map(c=>`<div class="row"><input id="cat-${esc(c.id)}" value="${esc(c.nombre)}" aria-label="Nombre de categoría"><button class="btn s" data-a="renCat" data-id="${esc(c.id)}">Renombrar</button><button class="btn s d" data-a="delCat" data-id="${esc(c.id)}">Quitar</button></div>`).join('')}
+ <section><h2>Categorías</h2><div class="catl">${cats().map(c=>`<div class="row"><input id="cat-${esc(c.id)}" value="${esc(c.nombre)}" aria-label="Nombre de categoría"><button class="btn s" data-a="renCat" data-id="${esc(c.id)}">Renombrar</button><button class="btn s d" data-a="delCat" data-id="${esc(c.id)}">Quitar</button></div>`).join('')}
  <div class="row"><input id="cat-new" placeholder="Nueva categoría, ej.: Ilustraciones"><button class="btn s" data-a="addCat">Agregar</button></div></div></section>
  <section><h2>Datos</h2><p class="hint">Copia todo el catálogo en formato JSON para respaldarlo o llevarlo a la tienda pública.</p><div class="row" style="margin-top:12px"><button class="btn" data-a="copyJson">Copiar catálogo</button>${S.productos.some(p=>p.ejemplo)||S.pedidos.some(p=>p.ejemplo)?'<button class="btn d" data-a="unseed">Borrar datos de ejemplo</button>':'<button class="btn" data-a="seed">Cargar datos de ejemplo</button>'}</div></section>
  </div>`};
@@ -451,7 +451,7 @@ function openProd(id){
  <h3>Fotos</h3><div class="phs" id="phs"></div><p class="hint">La primera foto es la portada. Toca Editar para recortar, girar o quitar el fondo.</p>
  <div class="form" style="margin-top:22px">
   <label class="w">Título<input id="f-titulo" value="${esc(D.titulo)}" placeholder="Ej.: Marea nocturna"></label>
-  <label>Categoría<select id="f-cat">${S.categorias.map(c=>`<option value="${esc(c.id)}" ${D.categoria===c.id?'selected':''}>${esc(c.nombre)}</option>`).join('')}<option value="__new">Nueva categoría…</option></select></label>
+  <label>Categoría<select id="f-cat">${cats().map(c=>`<option value="${esc(c.id)}" ${D.categoria===c.id?'selected':''}>${esc(c.nombre)}</option>`).join('')}<option value="__new">Nueva categoría…</option></select></label>
   <label id="f-newl" hidden>Nombre de la nueva categoría<input id="f-new"></label>
   <label>Precio<input id="f-precio" type="number" inputmode="decimal" min="0" value="${esc(D.precio)}"></label>
   <label>Unidades disponibles<input id="f-stock" type="number" inputmode="numeric" min="0" value="${esc(D.stock)}"></label>
