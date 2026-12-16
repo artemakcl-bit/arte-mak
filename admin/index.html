@@ -239,7 +239,7 @@ const sum=(a,f)=>a.reduce((s,x)=>s+(+(typeof f==='function'?f(x):x[f])||0),0);
 const DAY=864e5;
 const COLS=['productos','categorias','conversaciones','pedidos','clientes'];
 const S={productos:[],categorias:[],conversaciones:[],pedidos:[],clientes:[],ajustes:{nombre:'Arte Mak',moneda:'CLP',envio:3500,retiro:'',whatsapp:'',instagram:''}};
-const UI={cat:'',est:'',q:'',conv:'',ost:''};
+const UI={cat:'',est:'',q:'',conv:'',ost:'',huerf:[]};
 const ESTP=['borrador','publicado','vendido'];
 const ESTO=['pendiente','pagado','enviado','entregado','cancelado'];
 const PAID=['pagado','enviado','entregado'];
@@ -260,10 +260,32 @@ let tt;function toast(m,ms=2800){const t=$('#toast');t.textContent=m;t.hidden=fa
 
 /* ---------- data ---------- */
 function upsert(col,o){const a=S[col],i=a.findIndex(x=>x.id===o.id);if(i<0)a.push(o);else a[i]=o}
+/* Copia local de lo que aún no llega a la nube: nada se pierde si falla un guardado */
+const PK='arte-mak-pendientes';
+const pend0=()=>{try{return JSON.parse(localStorage.getItem(PK)||'{}')}catch(e){return {}}};
+function pendSet(k,v){try{const p=pend0();if(v===undefined)delete p[k];else p[k]=v;localStorage.setItem(PK,JSON.stringify(p))}catch(e){}}
+function pendUI(){const n=Object.keys(pend0()).length;const el=$('#sync');if(!el)return;
+ el.textContent=n?`${n} cambio${n>1?'s':''} sin subir`:(db?'Guardado en la nube':el.textContent);
+ if(n&&db)banner(`Hay ${n} cambio${n>1?'s':''} guardado${n>1?'s':''} solo en este iPad porque la nube no respondió. No cierres sesión: se volverán a subir solos.`);
+ else if(db&&/solo en este iPad/.test($('#banner').textContent))banner('')}
 async function save(col,o,quiet){o.actualizado=Date.now();upsert(col,o);render();
- if(db){try{await db.doc(col+'/'+o.id).set(clone(o));if(!quiet)toast('Guardado')}catch(e){toast('No se pudo guardar: '+(e.message||e))}}else if(!quiet)toast('Guardado solo en esta sesión')}
-async function remove(col,id){S[col]=S[col].filter(x=>x.id!==id);render();if(db){try{await db.doc(col+'/'+id).delete()}catch(e){toast('No se pudo borrar: '+(e.message||e))}}}
+ const k=col+'/'+o.id;pendSet(k,{op:'set',col,o:clone(o)});
+ if(db){try{await db.doc(k).set(clone(o));pendSet(k);if(!quiet)toast('Guardado en la nube')}catch(e){toast('No se pudo subir a la nube: quedó guardado en este iPad. '+(e.message||e),6000)}}
+ else if(!quiet)toast('Guardado solo en este dispositivo');pendUI()}
+async function remove(col,id){S[col]=S[col].filter(x=>x.id!==id);render();const k=col+'/'+id;pendSet(k,{op:'del',col,id});
+ if(db){try{await db.doc(k).delete();pendSet(k)}catch(e){toast('No se pudo borrar en la nube: '+(e.message||e))}}pendUI()}
 async function saveAjustes(){render();if(db){try{await db.doc('ajustes/tienda').set(clone(S.ajustes));toast('Ajustes guardados')}catch(e){toast('No se pudo guardar: '+(e.message||e))}}}
+async function flushPend(){const p=pend0();let ok=0,bad=0;
+ for(const [k,v] of Object.entries(p)){try{if(v.op==='del')await db.doc(k).delete();else await db.doc(k).set(v.o);pendSet(k);ok++}catch(e){bad++}}
+ if(ok)toast(`${ok} cambio${ok>1?'s':''} pendiente${ok>1?'s':''} subido${ok>1?'s':''} a la nube`);pendUI();return bad}
+async function huerfanas(){
+ // Fotos que están en el almacenamiento pero en ningún producto (por ejemplo, de guardados que fallaron)
+ const usadas=new Set(S.productos.flatMap(p=>(p.fotos||[]).map(f=>f.id)));const out=[];
+ const {data:dirs,error}=await sb.storage.from('fotos').list('',{limit:1000});if(error||!dirs)return out;
+ for(const d of dirs){if(d.id)continue;const r=await sb.storage.from('fotos').list(d.name,{limit:1000,sortBy:{column:'created_at',order:'asc'}});
+  for(const f of r.data||[]){const path=d.name+'/'+f.name;if(!usadas.has(path))out.push({path,fecha:f.created_at})}}
+ return out}
+async function revisarHuerfanas(){try{const h=await huerfanas();UI.huerf=h;render()}catch(e){}}
 
 function markLoaded(){if(!loaded&&COLS.every(c=>got.has(c))){loaded=true;render()}}
 const ALL=[...COLS,'ajustes'];
@@ -286,13 +308,17 @@ async function start(){
   async delete(){const {error}=await sb.from(t).delete().eq('id',id);if(error)throw error}}}};
  const adm=await sb.from('admins').select('user_id');
  if(adm.error||!adm.data.length)banner('Tu usuario todavía no es administrador: ejecuta hacerme-admin.sql en Supabase y recarga.');
+ const pendLocal=pend0();
  try{const res=await Promise.all(ALL.map(t=>sb.from(t).select('id,data')));
   res.forEach((r,i)=>{const t=ALL[i];if(r.error)throw r.error;
    if(t==='ajustes'){const a=r.data.find(x=>x.id==='tienda');if(a)S.ajustes={...S.ajustes,...a.data}}
    else S[t]=r.data.map(x=>({...x.data,id:x.id}))});
   $('#sync').textContent='Guardado en la nube';
- }catch(e){banner('No se pudieron leer los datos: '+(e.message||e));$('#sync').textContent='Sin conexión'}
- loaded=true;render();
+ }catch(e){banner('No se pudo conectar con la base de datos: '+(e.message||e)+'. Lo que guardes quedará en este iPad hasta que se resuelva.');$('#sync').textContent='Sin conexión'}
+ for(const v of Object.values(pendLocal)){if(v.op==='set')upsert(v.col,v.o);else if(S[v.col])S[v.col]=S[v.col].filter(x=>x.id!==v.id)}
+ loaded=true;render();pendUI();
+ if(Object.keys(pendLocal).length)await flushPend();
+ revisarHuerfanas();
  sb.channel('cambios').on('postgres_changes',{event:'*',schema:'public'},ev=>{const t=ev.table;
   if(t==='ajustes'){if(ev.new&&ev.new.id==='tienda')S.ajustes={...S.ajustes,...ev.new.data}}
   else if(!COLS.includes(t))return;
@@ -364,7 +390,7 @@ V.productos=()=>{
  return `<div class="head"><div><h1>Productos</h1><p>${n} obra${n===1?'':'s'} · ${S.productos.filter(p=>p.estado==='publicado').length} publicadas</p></div><div class="row"><button class="btn" data-a="bulk">Subir catálogo de fotos</button><button class="btn p" data-a="newProd">Nuevo producto</button></div></div>
  <div class="row" style="margin-bottom:14px"><input id="q" type="search" placeholder="Buscar por nombre, técnica o descripción" value="${esc(UI.q)}" style="max-width:420px"><select id="fest" style="width:auto"><option value="">Todos los estados</option>${ESTP.map(e=>`<option value="${e}" ${UI.est===e?'selected':''}>${cap(e)}</option>`).join('')}</select></div>
  <div class="chips"><button class="chip ${UI.cat?'':'on'}" data-a="fcat" data-id="">Todas</button>${S.categorias.sort((a,b)=>(a.orden||0)-(b.orden||0)).map(c=>`<button class="chip ${UI.cat===c.id?'on':''}" data-a="fcat" data-id="${esc(c.id)}">${esc(c.nombre)} <span style="opacity:.6">${S.productos.filter(p=>p.categoria===c.id).length}</span></button>`).join('')}</div>
- <div id="pgrid">${pgrid()}</div>`};
+ ${UI.huerf&&UI.huerf.length?`<div class="empty" style="margin-bottom:22px;border-color:var(--acc)"><h2>Encontramos ${UI.huerf.length} foto${UI.huerf.length>1?'s':''} subida${UI.huerf.length>1?'s':''} sin producto</h2><p>Probablemente son de productos que no alcanzaron a guardarse. Puedo crearlos de nuevo como borradores con esas fotos para que solo completes título y precio.</p><button class="btn p" data-a="recuperar">Recuperar como borradores</button></div>`:''}<div id="pgrid">${pgrid()}</div>`};
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 function pgrid(){
  const q=UI.q.trim().toLowerCase();
@@ -490,6 +516,10 @@ const A={
  delCat(id,b){const n=S.productos.filter(p=>p.categoria===id).length;if(n){toast(`Tiene ${n} producto${n>1?'s':''}: muévelos a otra categoría primero`);return}if(b.dataset.c)remove('categorias',id);else{b.dataset.c=1;b.textContent='¿Seguro?'}},
  async copyJson(){const data={tienda:S.ajustes,categorias:S.categorias,productos:S.productos};try{await navigator.clipboard.writeText(JSON.stringify(data,null,1));toast('Catálogo copiado')}catch(e){toast('El navegador no permitió copiar')}},
  seed:()=>seed(),
+ async recuperar(){const h=UI.huerf||[];UI.huerf=[];toast('Recuperando…',0);let n=0;
+  for(const f of h){const url=sb.storage.from('fotos').getPublicUrl(f.path).data.publicUrl;
+   await save('productos',{id:uid(),titulo:'Obra recuperada '+(++n),categoria:S.categorias[0]?.id||'',precio:0,stock:1,estado:'borrador',descripcion:'',tecnica:'',medidas:'',destacado:false,fotos:[{id:f.path,url}],vistas:0,clicks:0,carritos:0,creado:f.fecha?Date.parse(f.fecha):Date.now()},true)}
+  toast(n+' borradores recuperados: complétalos y publícalos',5000);location.hash='productos';render()},
  async logout(){if(sb)await sb.auth.signOut();location.reload()},
  async unseed(){toast('Borrando ejemplos…',0);for(const c of COLS)for(const x of S[c].filter(x=>x.ejemplo))await remove(c,x.id);toast('Datos de ejemplo borrados')},
 };
