@@ -144,6 +144,14 @@ nav .foot button{background:none;border:0;color:#fff;text-decoration:underline;p
 .catl{display:grid;gap:8px}
 .catl .row{flex-wrap:nowrap}
 .catl input{flex:1}
+.cvt{flex:none;width:56px;height:56px;border-radius:10px;overflow:hidden;border:1.5px dashed var(--line);background:var(--pan);padding:0;cursor:pointer;font-size:11px;font-weight:700;color:var(--mut);line-height:1.1}
+.cvt.on{border-style:solid}
+.cvt img{width:100%;height:100%;object-fit:cover;display:block}
+.cvp{border:3px solid transparent;border-radius:14px;padding:0;background:none;cursor:pointer;aspect-ratio:1;overflow:hidden}
+.cvp.on{border-color:var(--ink)}
+.cvp img{width:100%;height:100%;object-fit:cover;display:block;border-radius:10px}
+.cvnow{display:flex;gap:16px;align-items:center;margin-bottom:22px}
+.cvnow .ph{width:120px;aspect-ratio:4/5;flex:none;border-radius:12px}
 /* editor */
 #ed{position:fixed;inset:0;z-index:30;background:#121214;color:#f2f2f5;display:grid;grid-template-columns:minmax(0,1fr) 330px;grid-template-rows:auto minmax(0,1fr)}
 #ed .edbar{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:max(10px,env(safe-area-inset-top)) 16px 10px;border-bottom:1px solid #2c2c33}
@@ -282,7 +290,7 @@ async function flushPend(){const p=pend0();let ok=0,bad=0;
  if(ok)toast(`${ok} cambio${ok>1?'s':''} pendiente${ok>1?'s':''} subido${ok>1?'s':''} a la nube`);pendUI();return bad}
 async function huerfanas(){
  // Fotos que están en el almacenamiento pero en ningún producto (por ejemplo, de guardados que fallaron)
- const usadas=new Set(S.productos.flatMap(p=>(p.fotos||[]).map(f=>f.id)));const out=[];
+ const usadas=new Set([...S.productos.flatMap(p=>(p.fotos||[]).map(f=>f.id)),...S.categorias.map(c=>c.portada&&c.portada.id).filter(Boolean)]);const out=[];
  const {data:dirs,error}=await sb.storage.from('fotos').list('',{limit:1000});if(error||!dirs)return out;
  for(const d of dirs){if(d.id)continue;const r=await sb.storage.from('fotos').list(d.name,{limit:1000,sortBy:{column:'created_at',order:'asc'}});
   for(const f of r.data||[]){const path=d.name+'/'+f.name;if(!usadas.has(path))out.push({path,fecha:f.created_at})}}
@@ -436,7 +444,7 @@ V.ajustes=()=>{const A=S.ajustes;return `<div class="head"><div><h1>Ajustes</h1>
   <label>WhatsApp<input id="a-wa" value="${esc(A.whatsapp)}" inputmode="tel"></label>
   <label>Instagram<input id="a-ig" value="${esc(A.instagram)}" placeholder="@usuario"></label>
  </div><div class="row" style="margin-top:14px"><button class="btn p" data-a="saveSet">Guardar ajustes</button></div></section>
- <section><h2>Categorías</h2><div class="catl">${cats().map(c=>`<div class="row"><input id="cat-${esc(c.id)}" value="${esc(c.nombre)}" aria-label="Nombre de categoría"><button class="btn s" data-a="renCat" data-id="${esc(c.id)}">Renombrar</button><button class="btn s d" data-a="delCat" data-id="${esc(c.id)}">Quitar</button></div>`).join('')}
+ <section><h2>Categorías</h2><p class="hint" style="margin-bottom:12px">Toca el cuadrado de cada categoría para elegir su foto de portada en la tienda.</p><div class="catl">${cats().map(c=>`<div class="row"><button class="cvt ${c.portada?'on':''}" data-a="catCover" data-id="${esc(c.id)}" aria-label="Foto de portada de ${esc(c.nombre)}">${c.portada&&c.portada.url?`<img src="${esc(c.portada.url)}" alt="">`:'Elegir portada'}</button><input id="cat-${esc(c.id)}" value="${esc(c.nombre)}" aria-label="Nombre de categoría"><button class="btn s" data-a="renCat" data-id="${esc(c.id)}">Renombrar</button><button class="btn s d" data-a="delCat" data-id="${esc(c.id)}">Quitar</button></div>`).join('')}
  <div class="row"><input id="cat-new" placeholder="Nueva categoría. Puedes escribir varias separadas por coma"><button class="btn s" data-a="addCat">Agregar</button></div></div></section>
  <section><h2>Datos</h2><p class="hint">Copia todo el catálogo en formato JSON para respaldarlo o llevarlo a la tienda pública.</p><div class="row" style="margin-top:12px"><button class="btn" data-a="copyJson">Copiar catálogo</button>${S.productos.some(p=>p.ejemplo)||S.pedidos.some(p=>p.ejemplo)?'<button class="btn d" data-a="unseed">Borrar datos de ejemplo</button>':'<button class="btn" data-a="seed">Cargar datos de ejemplo</button>'}</div></section>
  </div>`};
@@ -468,6 +476,24 @@ function drawPhotos(){const el=$('#phs');if(!el||!D)return;
  el.innerHTML=D.fotos.map((f,i)=>`<div class="pt"><div class="ph"><img src="${esc(f.url)}" alt="Foto ${i+1}"></div><div class="row"><button data-a="phEdit" data-id="${i}">Editar</button>${i?`<button data-a="phFirst" data-id="${i}" aria-label="Usar como portada">Portada</button>`:''}<button data-a="phDel" data-id="${i}" aria-label="Quitar foto">Quitar</button></div></div>`).join('')+
  `<label class="add">Agregar fotos<br><span style="font-weight:400;font-size:13px">desde Archivos o Fotos</span><input type="file" id="ph-in" accept="image/*" multiple></label><button type="button" class="add" data-a="paste" style="background:none;font:inherit">Pegar foto<br><span style="font-weight:400;font-size:13px">copiada desde Fotos</span></button>`}
 
+/* ---------- portada de categoría ---------- */
+function catFotos(id){const L=[],seen=new Set();
+ for(const p of S.productos.filter(p=>p.categoria===id).sort((a,b)=>(b.actualizado||0)-(a.actualizado||0)))for(const f of p.fotos||[])if(f.url&&!seen.has(f.url)){seen.add(f.url);L.push(f)}
+ return L}
+function openCover(id){const c=S.categorias.find(x=>x.id===id);if(!c)return;UI.cover=id;
+ const F=catFotos(id),cur=c.portada&&c.portada.url;UI.cvFotos=F;
+ openSheet(`<div class="head"><div><h2 style="margin:0;font-size:30px">Portada de ${esc(c.nombre)}</h2><p>Es la foto que ven los clientes en la tienda para entrar a esta categoría.</p></div><button class="btn s" data-a="close">Cerrar</button></div>
+ <div class="cvnow" id="cvs"><div class="ph">${cur?`<img src="${esc(cur)}" alt="Portada actual">`:''}</div><div><b>${cur?'Portada elegida':'Sin portada elegida'}</b><p class="hint">${cur?'Toca otra foto para cambiarla.':'Mientras no elijas una, la tienda muestra la foto de la primera obra de la categoría.'}</p>${cur?'<button class="btn s d" data-a="cvClear" style="margin-top:10px">Quitar portada</button>':''}</div></div>
+ <h3>Elegir una foto de las obras de esta categoría</h3>
+ ${F.length?`<div class="phs" style="margin-top:10px">${F.map((f,i)=>`<button class="cvp ${f.url===cur?'on':''}" data-a="cvPick" data-id="${i}" aria-label="Usar foto ${i+1} como portada"><img src="${esc(f.url)}" alt="" loading="lazy"></button>`).join('')}</div>`:'<p class="hint">Esta categoría todavía no tiene obras con fotos.</p>'}
+ <h3 style="margin-top:22px">O subir una foto nueva</h3>
+ <div class="phs" style="margin-top:10px"><label class="add">Subir foto<br><span style="font-weight:400;font-size:13px">desde Archivos o Fotos</span><input type="file" id="cv-in" accept="image/*"></label><button type="button" class="add" data-a="cvPaste" style="background:none;font:inherit">Pegar foto<br><span style="font-weight:400;font-size:13px">copiada desde Fotos</span></button></div>
+ <div class="sfoot"><span></span><button class="btn" data-a="close">Listo</button></div>`)}
+async function setCover(f){const c=S.categorias.find(x=>x.id===UI.cover);if(!c)return;
+ if(f)c.portada={id:f.id||'',url:f.url};else delete c.portada;
+ await save('categorias',c,true);toast(f?'Portada guardada':'Portada quitada');if($('#cvs'))openCover(c.id)}
+function coverFrom(blob){openEditor(blob,async b=>{toast('Subiendo foto…',0);try{await setCover(await upload(b))}catch(er){toast('No se pudo subir: '+(er.message||er))}})}
+
 async function upload(blob){
  if(sb){const ext=blob.type==='image/png'?'png':'jpg',path=new Date().getFullYear()+'/'+uid()+'.'+ext;
   const {error}=await sb.storage.from('fotos').upload(path,blob,{contentType:blob.type,cacheControl:'31536000'});if(error)throw error;
@@ -481,7 +507,8 @@ async function clipImg(ev){
  if(!navigator.clipboard||!navigator.clipboard.read)throw new Error('sin portapapeles');
  for(const it of await navigator.clipboard.read()){const t=it.types.find(t=>t.startsWith('image/'));if(t)return await it.getType(t)}
  return null}
-function pasteTo(blob){if(!D||!$('#phs'))openProd(null);
+function pasteTo(blob){if($('#cvs')){coverFrom(blob);return}
+ if(!D||!$('#phs'))openProd(null);
  openEditor(blob,async b=>{toast('Subiendo foto…',0);try{D.fotos.push(await upload(b));drawPhotos();toast('Foto agregada')}catch(er){toast('No se pudo subir: '+(er.message||er))}})}
 document.addEventListener('paste',async e=>{const b=await clipImg(e).catch(()=>null);if(b){e.preventDefault();pasteTo(b)}});
 async function quickBlob(file,max=2000){const c=await toCanvas(await loadImg(file),max);return await new Promise(r=>c.toBlob(r,'image/jpeg',.88))}
@@ -494,6 +521,10 @@ const A={
  bulk:()=>$('#bulk-in').click(),
  async paste(){try{const b=await clipImg();if(b)pasteTo(b);else toast('No hay ninguna foto copiada. En Fotos, abre la foto (o mantén presionado el objeto para separarlo del fondo) y toca Copiar.',6500)}catch(e){toast('El iPad no dejó pegar. Toca "Pegar" cuando aparezca el botoncito.',5000)}},
  fcat:id=>{UI.cat=id;render()},
+ catCover:id=>openCover(id),
+ cvPick:i=>{const f=(UI.cvFotos||[])[+i];if(f)setCover(f)},
+ cvClear:()=>setCover(null),
+ async cvPaste(){try{const b=await clipImg();if(b)coverFrom(b);else toast('No hay ninguna foto copiada. En Fotos, abre la foto y toca Copiar.',5000)}catch(e){toast('El iPad no dejó pegar. Toca "Pegar" cuando aparezca el botoncito.',5000)}},
  fost:id=>{UI.ost=id;render()},
  async saveProd(){
   const t=$('#f-titulo').value.trim();if(!t){toast('Ponle un título');$('#f-titulo').focus();return}
@@ -547,6 +578,7 @@ document.addEventListener('change',async e=>{const t=e.target;
  if(t.id==='fest'){UI.est=t.value;$('#pgrid').innerHTML=pgrid()}
  if(t.id==='f-cat')$('#f-newl').hidden=t.value!=='__new';
  if(t.dataset.ch==='ost'){const o=S.pedidos.find(x=>x.id===t.dataset.id);if(o){o.estado=t.value;t.blur();descontar(o);save('pedidos',o)}}
+ if(t.id==='cv-in'){const f=t.files[0];t.value='';if(f)coverFrom(f)}
  if(t.id==='ph-in'&&D){const fs=[...t.files];t.value='';if(!fs.length)return;
   if(fs.length===1){openEditor(fs[0],async blob=>{toast('Subiendo foto…',0);try{D.fotos.push(await upload(blob));drawPhotos();toast('Foto agregada')}catch(er){toast('No se pudo subir: '+(er.message||er))}});return}
   for(let i=0;i<fs.length;i++){toast(`Subiendo ${i+1} de ${fs.length}…`,0);try{D.fotos.push(await upload(await quickBlob(fs[i])));drawPhotos()}catch(er){toast('No se pudo subir '+fs[i].name)}}toast('Fotos agregadas')}

@@ -73,6 +73,8 @@ main{flex:1;padding-bottom:56px}
 .tag{position:absolute;left:10px;top:10px;background:var(--bg);border-radius:99px;padding:3px 10px;font-size:12px;font-weight:700}
 .tag.v{background:var(--ink);color:var(--bg)}
 .card.sold .ph img{filter:grayscale(.5);opacity:.75}
+.card.cat b{font:700 clamp(19px,2.4vw,24px)/1.15 Syne,"DM Sans",sans-serif;margin-top:12px}
+.card.cat .n{color:var(--mut);font-size:14px;margin-top:2px}
 .art{width:100%;height:100%;display:grid;place-items:center;font:800 64px Syne,sans-serif;color:#fff}
 /* product */
 .crumb{margin:20px 0 14px;font-size:15px;color:var(--mut)}
@@ -223,16 +225,27 @@ const orden=(a,b)=>(a.estado==='vendido')-(b.estado==='vendido')||(!!b.destacado
 const V={};
 const card=p=>`<a class="card ${p.estado==='vendido'?'sold':''}" href="#/p/${encodeURIComponent(p.id)}" data-id="${esc(p.id)}"><div class="ph">${cover(p)}${p.estado==='vendido'||!(+p.stock>0)?'<span class="tag v">Vendido</span>':p.destacado?'<span class="tag">Destacado</span>':''}</div><b>${esc(p.titulo||'Sin título')}</b><div class="pr">${money(p.precio)}</div></a>`;
 function chips(sel){const usadas=new Set(S.productos.map(p=>p.categoria));const L=S.categorias.filter(c=>usadas.has(c.id));if(L.length<2)return '';
- return `<nav class="chips" aria-label="Categorías"><a class="chip ${sel?'':'on'}" href="#/">Todo</a>${L.map(c=>`<a class="chip ${sel===c.id?'on':''}" href="#/c/${encodeURIComponent(c.id)}">${esc(c.nombre)}</a>`).join('')}</nav>`}
+ return `<nav class="chips" aria-label="Categorías"><a class="chip ${sel?'':'on'}" href="#/">Todas las categorías</a>${L.map(c=>`<a class="chip ${sel===c.id?'on':''}" href="#/c/${encodeURIComponent(c.id)}">${esc(c.nombre)}</a>`).join('')}</nav>`}
 function noHay(){const ig=igLink();return `<div class="empty"><h2>Muy pronto, nuevas obras</h2><p>Estamos preparando la tienda. Mientras tanto puedes escribirnos o ver lo último en redes.</p><div class="acts" style="justify-content:center">${waNum()?`<a class="btn wa" href="${esc(waLink('¡Hola! Vi la tienda de Arte Mak y quería consultar…'))}" target="_blank" rel="noopener">Escribir por WhatsApp</a>`:''}${ig?`<a class="btn" href="${esc(ig)}" target="_blank" rel="noopener">Ver Instagram</a>`:''}<a class="btn" href="#/preguntar">Hacer una pregunta</a></div></div>`}
 
+const fotoCat=c=>{if(c.portada&&c.portada.url)return c.portada.url;const p=S.productos.filter(p=>p.categoria===c.id&&p.fotos&&p.fotos[0]).sort(orden)[0];return p?p.fotos[0].url:''};
+const catCard=c=>{const n=S.productos.filter(p=>p.categoria===c.id).length,u=fotoCat(c);
+ return `<a class="card cat" href="#/c/${encodeURIComponent(c.id)}"><div class="ph">${u?`<img src="${esc(u)}" alt="${esc(c.nombre)}" loading="lazy">`:art({id:c.id,titulo:c.nombre})}</div><b>${esc(c.nombre)}</b><div class="n">${n} ${n===1?'pieza':'piezas'}</div></a>`};
+const hero=`<section class="hero"><div class="wrap"><div class="txt"><h1>Upcycling, pintura a mano e intervención</h1><p>Cuadros, ilustraciones, ropa intervenida y accesorios. Piezas únicas o de pocas unidades, con retiro o delivery.</p></div><img class="ilu" src="logo-circular.svg" alt="Logo MAK arte / deco / diseño" width="360" height="360"></div></section>`;
+
 V.inicio=cat=>{
- const L=S.productos.filter(p=>!cat||p.categoria===cat).sort(orden);
- const c=cat&&S.categorias.find(x=>x.id===cat);
- return `${cat?'':`<section class="hero"><div class="wrap"><div class="txt"><h1>Upcycling, pintura a mano e intervención</h1><p>Cuadros, ilustraciones, ropa intervenida y accesorios. Piezas únicas o de pocas unidades, con retiro o delivery.</p></div><img class="ilu" src="logo-circular.svg" alt="Logo MAK arte / deco / diseño" width="360" height="360"></div></section>`}
- <div class="wrap">${chips(cat)}
- ${!S.productos.length?noHay():`<div class="sec"><h2>${esc(c?c.nombre:'Todas las obras')}</h2><span>${L.length} ${L.length===1?'pieza':'piezas'}</span></div>
- ${L.length?`<div class="grid">${L.map(card).join('')}</div>`:'<div class="empty"><h2>Nada por aquí todavía</h2><p>Pronto habrá piezas en esta categoría.</p><a class="btn" href="#/">Ver todas las obras</a></div>'}`}</div>`};
+ if(!cat){
+  const usadas=new Set(S.productos.map(p=>p.categoria));
+  const C=S.categorias.filter(c=>usadas.has(c.id));
+  const dest=S.productos.filter(p=>p.destacado&&disponible(p)).sort(orden);
+  return `${hero}<div class="wrap">${!S.productos.length?noHay():`<div class="sec"><h2>Categorías</h2><span>${C.length} ${C.length===1?'categoría':'categorías'}</span></div>
+  <div class="grid">${C.map(catCard).join('')}</div>
+  ${dest.length?`<div class="sec"><h2>Destacadas</h2></div><div class="grid">${dest.map(card).join('')}</div>`:''}`}</div>`}
+ const L=S.productos.filter(p=>p.categoria===cat).sort(orden);
+ const c=S.categorias.find(x=>x.id===cat);
+ return `<div class="wrap">${chips(cat)}
+ <div class="sec"><h2>${esc(c?c.nombre:'Categoría')}</h2><span>${L.length} ${L.length===1?'pieza':'piezas'}</span></div>
+ ${L.length?`<div class="grid">${L.map(card).join('')}</div>`:'<div class="empty"><h2>Nada por aquí todavía</h2><p>Pronto habrá piezas en esta categoría.</p><a class="btn" href="#/">Ver otras categorías</a></div>'}</div>`};
 
 let fotoActual=0;
 V.producto=id=>{
