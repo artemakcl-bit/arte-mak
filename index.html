@@ -231,7 +231,7 @@ function noHay(){const ig=igLink();return `<div class="empty"><h2>Muy pronto, nu
 const fotoCat=c=>{if(c.portada&&c.portada.url)return c.portada.url;const p=S.productos.filter(p=>p.categoria===c.id&&p.fotos&&p.fotos[0]).sort(orden)[0];return p?p.fotos[0].url:''};
 const catCard=c=>{const n=S.productos.filter(p=>p.categoria===c.id).length,u=fotoCat(c);
  return `<a class="card cat" href="#/c/${encodeURIComponent(c.id)}"><div class="ph">${u?`<img src="${esc(u)}" alt="${esc(c.nombre)}" loading="lazy">`:art({id:c.id,titulo:c.nombre})}</div><b>${esc(c.nombre)}</b><div class="n">${n} ${n===1?'pieza':'piezas'}</div></a>`};
-const hero=`<section class="hero"><div class="wrap"><div class="txt"><h1>Upcycling,<br>pintura,<br>intervención</h1><p>Cuadros, ilustraciones, ropa intervenida y accesorios. Piezas únicas o de pocas unidades, con retiro o delivery.</p></div><img class="ilu" src="logo-circular.svg" alt="Logo MAK arte / deco / diseño" width="360" height="360"></div></section>`;
+const hero=`<section class="hero"><div class="wrap"><div class="txt"><h1>upcycling<br>pintura<br>intervención</h1><p>Cuadros, ilustraciones, ropa intervenida y accesorios. Piezas únicas o de pocas unidades, con retiro o delivery.</p></div><img class="ilu" src="logo-circular.svg" alt="Logo MAK arte / deco / diseño" width="360" height="360"></div></section>`;
 
 V.inicio=cat=>{
  if(!cat){
