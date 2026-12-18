@@ -229,7 +229,7 @@ function noHay(){const ig=igLink();return `<div class="empty"><h2>Muy pronto, nu
 V.inicio=cat=>{
  const L=S.productos.filter(p=>!cat||p.categoria===cat).sort(orden);
  const c=cat&&S.categorias.find(x=>x.id===cat);
- return `${cat?'':`<section class="hero"><div class="wrap"><div class="txt"><h1>Upcycling, pintura directa e intervención</h1><p>Cuadros, ilustraciones, ropa intervenida y accesorios. Piezas únicas o de pocas unidades, con retiro o delivery.</p></div><img class="ilu" src="logo-circular.svg" alt="Logo MAK arte / deco / diseño" width="360" height="360"></div></section>`}
+ return `${cat?'':`<section class="hero"><div class="wrap"><div class="txt"><h1>Upcycling, pintura a mano e intervención</h1><p>Cuadros, ilustraciones, ropa intervenida y accesorios. Piezas únicas o de pocas unidades, con retiro o delivery.</p></div><img class="ilu" src="logo-circular.svg" alt="Logo MAK arte / deco / diseño" width="360" height="360"></div></section>`}
  <div class="wrap">${chips(cat)}
  ${!S.productos.length?noHay():`<div class="sec"><h2>${esc(c?c.nombre:'Todas las obras')}</h2><span>${L.length} ${L.length===1?'pieza':'piezas'}</span></div>
  ${L.length?`<div class="grid">${L.map(card).join('')}</div>`:'<div class="empty"><h2>Nada por aquí todavía</h2><p>Pronto habrá piezas en esta categoría.</p><a class="btn" href="#/">Ver todas las obras</a></div>'}`}</div>`};
