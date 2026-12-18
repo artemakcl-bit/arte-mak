@@ -7,7 +7,7 @@
 <meta name="description" content="Cuadros, ilustraciones, ropa intervenida y accesorios hechos a mano por Arte Mak.">
 <meta property="og:title" content="Arte Mak">
 <meta property="og:description" content="Cuadros, ilustraciones, ropa intervenida y accesorios hechos a mano.">
-<meta property="og:image" content="icono.png">
+<meta property="og:image" content="https://artemakcl-bit.github.io/arte-mak/icono.png">
 <meta name="theme-color" content="#2232b0">
 <link rel="icon" href="icono.png">
 <link rel="apple-touch-icon" href="icono.png">
@@ -140,7 +140,7 @@ main{flex:1;padding-bottom:56px}
 footer{background:var(--ink);color:#d8d8de;padding:34px 0 calc(34px + env(safe-area-inset-bottom));font-size:15px}
 footer .wrap{display:flex;flex-wrap:wrap;gap:18px 34px;align-items:center}
 footer b{margin-right:auto}
-footer b img{height:22px;width:auto;display:block}
+footer b img{height:56px;width:auto;display:block}
 footer a{color:#fff}
 #toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;z-index:50;box-shadow:0 10px 30px rgba(0,0,0,.2);max-width:calc(100% - 32px)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
@@ -164,7 +164,7 @@ footer a{color:#fff}
  <a class="hb" href="#/carrito" aria-label="Carrito"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 7h12l-1 13H7L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg><span class="t">Carrito</span><span class="n" id="h-n" hidden>0</span></a>
 </div></header>
 <main id="app"><div class="load"><div style="text-align:center"><i></i><br>Cargando obras…</div></div></main>
-<footer><div class="wrap" id="foot"><b><img src="logo.png" alt="MAK" width="78" height="22"></b></div></footer>
+<footer><div class="wrap" id="foot"><b><img src="logo-completo.png" alt="MAK arte / deco / diseño" width="143" height="56"></b></div></footer>
 <div id="toast" role="status" hidden></div>
 
 <script src="config.js"></script>
@@ -376,7 +376,7 @@ document.addEventListener('submit',e=>{const f=e.target.closest('[data-f]');if(f
 /* ---------- navegación ---------- */
 const ruta=()=>location.hash.replace(/^#\/?/,'').split('/').map(decodeURIComponent);
 function hdr(){const n=cartLines().reduce((s,l)=>s+l.cant,0);$('#h-n').textContent=n;$('#h-n').hidden=!n;$('#h-cons').hidden=!LS.get('consultas',[]).length}
-function pie(){const ig=igLink();$('#foot').innerHTML=`<b><img src="logo.png" alt="${esc(S.ajustes.nombre||'MAK')}" width="78" height="22"></b>${S.ajustes.retiro?`<span>Retiro en ${esc(S.ajustes.retiro)}</span>`:''}${waNum()?`<a href="${esc(waLink('¡Hola! Te escribo desde la tienda Arte Mak.'))}" target="_blank" rel="noopener">WhatsApp</a>`:''}${ig?`<a href="${esc(ig)}" target="_blank" rel="noopener">Instagram</a>`:''}<a href="#/preguntar">Hacer una pregunta</a>`}
+function pie(){const ig=igLink();$('#foot').innerHTML=`<b><img src="logo-completo.png" alt="MAK arte / deco / diseño" width="143" height="56"></b>${S.ajustes.retiro?`<span>Retiro en ${esc(S.ajustes.retiro)}</span>`:''}${waNum()?`<a href="${esc(waLink('¡Hola! Te escribo desde la tienda Arte Mak.'))}" target="_blank" rel="noopener">WhatsApp</a>`:''}${ig?`<a href="${esc(ig)}" target="_blank" rel="noopener">Instagram</a>`:''}<a href="#/preguntar">Hacer una pregunta</a>`}
 let ultima='';
 function render(){
  const [r,id]=ruta();const app=$('#app');const clave=r+'/'+(id||'');
