@@ -390,7 +390,7 @@ document.addEventListener('submit',e=>{const f=e.target.closest('[data-f]');if(f
 /* ---------- navegación ---------- */
 const ruta=()=>location.hash.replace(/^#\/?/,'').split('/').map(decodeURIComponent);
 function hdr(){const n=cartLines().reduce((s,l)=>s+l.cant,0);$('#h-n').textContent=n;$('#h-n').hidden=!n;$('#h-cons').hidden=!LS.get('consultas',[]).length}
-function pie(){const ig=igLink();$('#foot').innerHTML=`<b><img src="logo-crema.svg" alt="MAK arte / deco / diseño" width="127" height="64"></b>${S.ajustes.retiro?`<span>Retiro en ${esc(S.ajustes.retiro)}</span>`:''}${waNum()?`<a href="${esc(waLink('¡Hola! Te escribo desde la tienda Arte Mak.'))}" target="_blank" rel="noopener">WhatsApp</a>`:''}${ig?`<a href="${esc(ig)}" target="_blank" rel="noopener">Instagram</a>`:''}<a href="#/preguntar">Hacer una pregunta</a>`}
+function pie(){const ig=igLink();$('#foot').innerHTML=`<b><img src="logo-crema.svg" alt="MAK arte / deco / diseño" width="127" height="64"></b>${S.ajustes.retiro?`<span>Retiro en ${esc(S.ajustes.retiro)}</span>`:''}${waNum()?`<a href="${esc(waLink('¡Hola! Te escribo desde la tienda MAK.'))}" target="_blank" rel="noopener">WhatsApp</a>`:''}${ig?`<a href="${esc(ig)}" target="_blank" rel="noopener">Instagram</a>`:''}<a href="#/preguntar">Hacer una pregunta</a>`}
 let ultima='';
 function render(){
  const [r,id]=ruta();const app=$('#app');const clave=r+'/'+(id||'');
