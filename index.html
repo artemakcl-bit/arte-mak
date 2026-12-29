@@ -207,6 +207,9 @@ function evento(id,tipo){const k=tipo+':'+id;if(!sb||sent.has(k))return;sent.add
  sb.rpc('registrar_evento',{p_producto:id,p_tipo:tipo}).then(({error})=>{if(error)console.warn('métrica',error.message)})}
 const io='IntersectionObserver' in window?new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){io.unobserve(e.target);evento(e.target.dataset.id,'vista')}},{threshold:.5}):null;
 
+/* Orden elegido en el panel (pos); las categorías sin pos van al final, por nombre. Misma regla que cats() en admin/index.html. */
+const ordenCat=(a,b)=>{const ps=c=>Number.isInteger(c.pos)&&c.pos>=0?c.pos:Infinity,x=ps(a),y=ps(b);return x===y?String(a.nombre||'').localeCompare(String(b.nombre||''),'es',{sensitivity:'base'}):x-y};
+
 /* ---------- datos ---------- */
 async function cargar(){
  if(!sb){S.error='Falta la configuración de la tienda.';return}
@@ -214,7 +217,7 @@ async function cargar(){
   const [p,c,a]=await Promise.all([sb.from('productos').select('id,data'),sb.from('categorias').select('id,data'),sb.from('ajustes').select('id,data').eq('id','tienda')]);
   for(const r of [p,c,a])if(r.error)throw r.error;
   S.productos=p.data.map(x=>({...x.data,id:x.id})).filter(x=>x.estado==='publicado'||x.estado==='vendido');
-  S.categorias=c.data.map(x=>({...x.data,id:x.id})).sort((a,b)=>String(a.nombre||'').localeCompare(String(b.nombre||''),'es',{sensitivity:'base'}));
+  S.categorias=c.data.map(x=>({...x.data,id:x.id})).sort(ordenCat);
   if(a.data[0])S.ajustes={...S.ajustes,...a.data[0].data};
   S.ok=true;
  }catch(e){S.error='No pudimos cargar la tienda. Revisa tu conexión y vuelve a intentarlo.';console.error(e)}

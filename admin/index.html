@@ -143,7 +143,13 @@ nav .foot button{background:none;border:0;color:#fff;text-decoration:underline;p
 .set{display:grid;gap:30px;max-width:780px}
 .catl{display:grid;gap:8px}
 .catl .row{flex-wrap:nowrap}
-.catl input{flex:1}
+.catl input{flex:1;min-width:0}
+.catl .cat-r{background:var(--bg);border-radius:12px}
+.catl .cat-r.mov{position:relative;z-index:2;box-shadow:0 8px 26px rgba(0,0,0,.22)}
+.grip{flex:none;width:44px;height:56px;border:0;background:none;color:var(--mut);cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;display:grid;place-items:center;border-radius:10px}
+.grip svg{pointer-events:none}
+.mov .grip{cursor:grabbing;color:var(--ink)}
+.catl select.pos{flex:none;width:68px;min-height:44px}
 .cvt{flex:none;width:56px;height:56px;border-radius:10px;overflow:hidden;border:1.5px dashed var(--line);background:var(--pan);padding:0;cursor:pointer;font-size:11px;font-weight:700;color:var(--mut);line-height:1.1}
 .cvt.on{border-style:solid}
 .cvt img{width:100%;height:100%;object-fit:cover;display:block}
@@ -187,6 +193,7 @@ nav .foot button{background:none;border:0;color:#fff;text-decoration:underline;p
 }
 @media(min-width:861px){.back{display:none}}
 @media(max-width:600px){
+ .catl .cat-r{flex-wrap:wrap;padding-bottom:8px;border-bottom:1px solid var(--line)}.catl .cat-r input{min-width:120px}
  .form{grid-template-columns:minmax(0,1fr)}
  #sheet{padding:0}.sbox{border-radius:0;height:100%}
  table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}
@@ -249,7 +256,7 @@ const sum=(a,f)=>a.reduce((s,x)=>s+(+(typeof f==='function'?f(x):x[f])||0),0);
 const DAY=864e5;
 const COLS=['productos','categorias','conversaciones','pedidos','clientes'];
 const S={productos:[],categorias:[],conversaciones:[],pedidos:[],clientes:[],ajustes:{nombre:'Arte Mak',moneda:'CLP',envio:3500,retiro:'',whatsapp:'',instagram:''}};
-const UI={cat:'',est:'',q:'',conv:'',ost:'',huerf:[]};
+const UI={ord:null,mov:false,cat:'',est:'',q:'',conv:'',ost:'',huerf:[]};
 const ESTP=['borrador','publicado','vendido'];
 const ESTO=['pendiente','pagado','enviado','entregado','cancelado'];
 const PAID=['pagado','enviado','entregado'];
@@ -261,7 +268,11 @@ const money=n=>{const c=S.ajustes.moneda||'CLP';try{return new Intl.NumberFormat
 const short=n=>{try{return new Intl.NumberFormat(LOC[S.ajustes.moneda]||'es',{notation:'compact',maximumFractionDigits:1}).format(n)}catch(e){return Math.round(n)}};
 const fdate=t=>{if(!t)return '';const d=new Date(t);return d.toLocaleDateString('es',{day:'numeric',month:'short'})};
 const ftime=t=>{const d=new Date(t);return d.toLocaleDateString('es',{day:'numeric',month:'short'})+' '+d.toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'})};
-const cats=()=>[...S.categorias].sort((a,b)=>String(a.nombre||'').localeCompare(String(b.nombre||''),'es',{sensitivity:'base'})); const catName=id=>S.categorias.find(c=>c.id===id)?.nombre||'Sin categoría';
+/* Orden elegido en Ajustes (pos). Las categorías sin pos van al final, por nombre. Misma regla que en la tienda (index.html).
+   UI.ord es el orden recién elegido mientras se termina de guardar. */
+const cats=()=>{const ps=c=>{const i=UI.ord?UI.ord.indexOf(c.id):c.pos;return Number.isInteger(i)&&i>=0?i:Infinity};
+ return [...S.categorias].sort((a,b)=>{const x=ps(a),y=ps(b);return x===y?String(a.nombre||'').localeCompare(String(b.nombre||''),'es',{sensitivity:'base'}):x-y})};
+const catName=id=>S.categorias.find(c=>c.id===id)?.nombre||'Sin categoría';
 const hue=s=>{let h=0;for(const ch of String(s))h=(h*31+ch.charCodeAt(0))%360;return h};
 const art=p=>{const h=hue(p.id+p.titulo);return `<div class="art" style="background:linear-gradient(135deg,hsl(${h} 70% 55%),hsl(${(h+70)%360} 65% 40%))">${esc((p.titulo||'?').trim().charAt(0).toUpperCase())}</div>`};
 const cover=p=>p.fotos&&p.fotos[0]?`<img src="${esc(p.fotos[0].url)}" alt="" loading="lazy">`:art(p);
@@ -340,6 +351,7 @@ async function start(){
 /* ---------- render ---------- */
 const view=()=>{const h=location.hash.slice(1);return V[h]?h:'resumen'};
 function render(){
+ if(UI.mov){pend=true;return}
  const a=document.activeElement;
  if(a&&$('#view').contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)){pend=true;return}
  pend=false;const v=view();
@@ -444,7 +456,7 @@ V.ajustes=()=>{const A=S.ajustes;return `<div class="head"><div><h1>Ajustes</h1>
   <label>WhatsApp<input id="a-wa" value="${esc(A.whatsapp)}" inputmode="tel"></label>
   <label>Instagram<input id="a-ig" value="${esc(A.instagram)}" placeholder="@usuario"></label>
  </div><div class="row" style="margin-top:14px"><button class="btn p" data-a="saveSet">Guardar ajustes</button></div></section>
- <section><h2>Categorías</h2><p class="hint" style="margin-bottom:12px">Toca el cuadrado de cada categoría para elegir su foto de portada en la tienda.</p><div class="catl">${cats().map(c=>`<div class="row"><button class="cvt ${c.portada?'on':''}" data-a="catCover" data-id="${esc(c.id)}" aria-label="Foto de portada de ${esc(c.nombre)}">${c.portada&&c.portada.url?`<img src="${esc(c.portada.url)}" alt="">`:'Elegir portada'}</button><input id="cat-${esc(c.id)}" value="${esc(c.nombre)}" aria-label="Nombre de categoría"><button class="btn s" data-a="renCat" data-id="${esc(c.id)}">Renombrar</button><button class="btn s d" data-a="delCat" data-id="${esc(c.id)}">Quitar</button></div>`).join('')}
+ <section><h2>Categorías</h2><p class="hint" style="margin-bottom:12px">Toca el cuadrado de cada categoría para elegir su foto de portada en la tienda. Para cambiar el orden en que las ven los clientes, arrastra las tres líneas o elige el número de posición. Las categorías sin obras publicadas no aparecen en la tienda.</p><div class="catl">${cats().map((c,i,L)=>`<div class="row cat-r" data-id="${esc(c.id)}"><button class="grip" type="button" tabindex="-1" aria-hidden="true"><svg width="22" height="16" viewBox="0 0 22 16" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M2 2h18M2 8h18M2 14h18"/></svg></button><select class="pos" data-id="${esc(c.id)}" aria-label="Posición de ${esc(c.nombre)}">${L.map((_,k)=>`<option value="${k}" ${k===i?'selected':''}>${k+1}</option>`).join('')}</select><button class="cvt ${c.portada?'on':''}" data-a="catCover" data-id="${esc(c.id)}" aria-label="Foto de portada de ${esc(c.nombre)}">${c.portada&&c.portada.url?`<img src="${esc(c.portada.url)}" alt="">`:'Elegir portada'}</button><input id="cat-${esc(c.id)}" value="${esc(c.nombre)}" aria-label="Nombre de categoría"><button class="btn s" data-a="renCat" data-id="${esc(c.id)}">Renombrar</button><button class="btn s d" data-a="delCat" data-id="${esc(c.id)}">Quitar</button></div>`).join('')}
  <div class="row"><input id="cat-new" placeholder="Nueva categoría. Puedes escribir varias separadas por coma"><button class="btn s" data-a="addCat">Agregar</button></div></div></section>
  <section><h2>Datos</h2><p class="hint">Copia todo el catálogo en formato JSON para respaldarlo o llevarlo a la tienda pública.</p><div class="row" style="margin-top:12px"><button class="btn" data-a="copyJson">Copiar catálogo</button>${S.productos.some(p=>p.ejemplo)||S.pedidos.some(p=>p.ejemplo)?'<button class="btn d" data-a="unseed">Borrar datos de ejemplo</button>':'<button class="btn" data-a="seed">Cargar datos de ejemplo</button>'}</div></section>
  </div>`};
@@ -475,6 +487,34 @@ function openProd(id){
 function drawPhotos(){const el=$('#phs');if(!el||!D)return;
  el.innerHTML=D.fotos.map((f,i)=>`<div class="pt"><div class="ph"><img src="${esc(f.url)}" alt="Foto ${i+1}"></div><div class="row"><button data-a="phEdit" data-id="${i}">Editar</button>${i?`<button data-a="phFirst" data-id="${i}" aria-label="Usar como portada">Portada</button>`:''}<button data-a="phDel" data-id="${i}" aria-label="Quitar foto">Quitar</button></div></div>`).join('')+
  `<label class="add">Agregar fotos<br><span style="font-weight:400;font-size:13px">desde Archivos o Fotos</span><input type="file" id="ph-in" accept="image/*" multiple></label><button type="button" class="add" data-a="paste" style="background:none;font:inherit">Pegar foto<br><span style="font-weight:400;font-size:13px">copiada desde Fotos</span></button>`}
+
+/* ---------- orden de categorías ---------- */
+let ordQ=Promise.resolve();
+function setOrden(ids){UI.ord=ids;render();
+ // Un guardado a la vez; si hay varios cambios seguidos solo se sube el último
+ ordQ=ordQ.then(async()=>{if(UI.ord!==ids)return;
+  const ch=ids.map((id,i)=>{const c=S.categorias.find(x=>x.id===id);return c&&c.pos!==i?{...c,pos:i}:null}).filter(Boolean);
+  await Promise.all(ch.map(c=>save('categorias',c,true)));
+  if(UI.ord!==ids)return;UI.ord=null;render();
+  const p=pend0();if(ch.length&&!ch.some(c=>p['categorias/'+c.id]))toast('Orden guardado')}).catch(e=>console.error(e))}
+document.addEventListener('change',e=>{const t=e.target;if(!t.matches('select.pos'))return;
+ const ids=cats().map(c=>c.id).filter(id=>id!==t.dataset.id);ids.splice(+t.value,0,t.dataset.id);t.blur();setOrden(ids)});
+document.addEventListener('pointerdown',e=>{const g=e.target.closest('.grip');if(!g||UI.mov||e.button>0)return;e.preventDefault();
+ const row=g.closest('.cat-r'),list=row.parentNode,main=$('#main'),pid=e.pointerId;let y=e.clientY,off=y-row.getBoundingClientRect().top,raf;
+ const antes=[...list.querySelectorAll('.cat-r')].map(x=>x.dataset.id);
+ document.activeElement?.blur();UI.mov=true;row.classList.add('mov');try{g.setPointerCapture(pid)}catch(_){}
+ // Se mueven las filas vecinas, no la arrastrada, para no perder el toque en Safari
+ const paso=()=>{const h=innerHeight,v=y<90?y-90:y>h-90?y-h+90:0;if(v){const d=Math.max(-14,Math.min(14,v/5));main.scrollTop+=d}
+  row.style.transform='';const H=row.offsetHeight,top=y-off;let n;
+  while((n=row.previousElementSibling)&&n.matches('.cat-r')){const b=n.getBoundingClientRect();if(top<b.top+b.height/2)row.after(n);else break}
+  while((n=row.nextElementSibling)&&n.matches('.cat-r')){const b=n.getBoundingClientRect();if(top+H>b.top+b.height/2)row.before(n);else break}
+  row.style.transform=`translateY(${top-row.getBoundingClientRect().top}px)`;raf=requestAnimationFrame(paso)};
+ const mv=ev=>{if(ev.pointerId===pid)y=ev.clientY};
+ const fin=ev=>{if(ev.pointerId!==pid)return;cancelAnimationFrame(raf);if(ev.type==='pointerup'){y=ev.clientY;paso();cancelAnimationFrame(raf)}
+  for(const t of ['pointermove','pointerup','pointercancel'])document.removeEventListener(t,t==='pointermove'?mv:fin);
+  const ids=[...list.querySelectorAll('.cat-r')].map(x=>x.dataset.id);UI.mov=false;
+  if(ev.type==='pointerup'&&ids.join()!==antes.join())setOrden(ids);else render()};
+ document.addEventListener('pointermove',mv);document.addEventListener('pointerup',fin);document.addEventListener('pointercancel',fin);raf=requestAnimationFrame(paso)});
 
 /* ---------- portada de categoría ---------- */
 function catFotos(id){const L=[],seen=new Set();
