@@ -298,7 +298,7 @@ function totales(){const f=document.querySelector('[data-f=pedido]');if(!f)retur
  $('#tot').innerHTML=`<div><span>Obras</span><span>${money(sub)}</span></div><div><span>${del?'Delivery':'Retiro'}</span><span>${del?(env?money(env):'A coordinar'):'Gratis'}</span></div><div class="big"><span>Total</span><span>${money(sub+env)}</span></div>`}
 
 V.listo=()=>{const o=LS.get('ultimo-pedido',null);if(!o)return V.inicio();
- const msg=`¡Hola! Acabo de hacer el pedido #${o.numero} en la tienda Arte Mak (${o.items.join(', ')}). Total ${money(o.total)}. ${o.entrega==='retiro'?'Quiero retirarlo.':'Es con delivery.'}`;
+ const msg=`¡Hola! Acabo de hacer el pedido #${o.numero} en el catálogo online de MAK (${o.items.join(', ')}). Total ${money(o.total)}. ${o.entrega==='retiro'?'Quiero retirarlo.':'Es con delivery.'}`;
  return `<div class="wrap" style="max-width:680px"><div class="empty" style="border-style:solid;border-color:var(--ok)"><h2>¡Gracias, ${esc(o.nombre.split(' ')[0])}! Recibimos tu pedido #${esc(o.numero)}</h2>
  <p>Total ${money(o.total)}${o.entrega==='retiro'?' · Retiro':' · Delivery'}. Te escribiremos al ${esc(o.contacto)} para coordinar el pago y la ${o.entrega==='retiro'?'fecha de retiro':'entrega'}.</p>
  <div class="acts" style="justify-content:center">${waNum()?`<a class="btn wa" href="${esc(waLink(msg))}" target="_blank" rel="noopener">Avisar por WhatsApp</a>`:''}<a class="btn" href="#/">Seguir mirando</a></div></div></div>`};
@@ -390,7 +390,7 @@ document.addEventListener('submit',e=>{const f=e.target.closest('[data-f]');if(f
 /* ---------- navegación ---------- */
 const ruta=()=>location.hash.replace(/^#\/?/,'').split('/').map(decodeURIComponent);
 function hdr(){const n=cartLines().reduce((s,l)=>s+l.cant,0);$('#h-n').textContent=n;$('#h-n').hidden=!n;$('#h-cons').hidden=!LS.get('consultas',[]).length}
-function pie(){const ig=igLink();$('#foot').innerHTML=`<b><img src="logo-crema.svg" alt="MAK arte / deco / diseño" width="127" height="64"></b>${S.ajustes.retiro?`<span>Retiro en ${esc(S.ajustes.retiro)}</span>`:''}${waNum()?`<a href="${esc(waLink('¡Hola! Te escribo desde la tienda Arte Mak.'))}" target="_blank" rel="noopener">WhatsApp</a>`:''}${ig?`<a href="${esc(ig)}" target="_blank" rel="noopener">Instagram</a>`:''}<a href="#/preguntar">Hacer una pregunta</a>`}
+function pie(){const ig=igLink();$('#foot').innerHTML=`<b><img src="logo-crema.svg" alt="MAK arte / deco / diseño" width="127" height="64"></b>${S.ajustes.retiro?`<span>Retiro en ${esc(S.ajustes.retiro)}</span>`:''}${waNum()?`<a href="${esc(waLink('¡Hola! Te escribo desde la tienda MAK.'))}" target="_blank" rel="noopener">WhatsApp</a>`:''}${ig?`<a href="${esc(ig)}" target="_blank" rel="noopener">Instagram</a>`:''}<a href="#/preguntar">Hacer una pregunta</a>`}
 let ultima='';
 function render(){
  const [r,id]=ruta();const app=$('#app');const clave=r+'/'+(id||'');
