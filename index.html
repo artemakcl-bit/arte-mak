@@ -240,10 +240,8 @@ V.inicio=cat=>{
  if(!cat){
   const usadas=new Set(S.productos.map(p=>p.categoria));
   const C=S.categorias.filter(c=>usadas.has(c.id));
-  const dest=S.productos.filter(p=>p.destacado&&disponible(p)).sort(orden);
   return `${hero}<div class="wrap">${!S.productos.length?noHay():`<div class="sec"><h2>Categorías</h2><span>${C.length} ${C.length===1?'categoría':'categorías'}</span></div>
-  <div class="grid">${C.map(catCard).join('')}</div>
-  ${dest.length?`<div class="sec"><h2>Destacadas</h2></div><div class="grid">${dest.map(card).join('')}</div>`:''}`}</div>`}
+  <div class="grid">${C.map(catCard).join('')}</div>`}</div>`}
  const L=S.productos.filter(p=>p.categoria===cat).sort(orden);
  const c=S.categorias.find(x=>x.id===cat);
  return `<div class="wrap">${chips(cat)}

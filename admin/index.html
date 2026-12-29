@@ -479,7 +479,7 @@ function openProd(id){
   <label>Técnica y materiales<input id="f-tec" value="${esc(D.tecnica)}" placeholder="Ej.: acrílico sobre tela"></label>
   <label>Medidas o tallas<input id="f-med" value="${esc(D.medidas)}" placeholder="Ej.: 50 × 70 cm, talla M"></label>
   <label class="w">Descripción<textarea id="f-desc" rows="4" placeholder="Cuenta la historia de la pieza, cuidados, tiempos de entrega…">${esc(D.descripcion)}</textarea></label>
-  <label class="ck w"><input type="checkbox" id="f-dest" ${D.destacado?'checked':''}> Destacar en la portada de la tienda</label>
+  <label class="ck w"><input type="checkbox" id="f-dest" ${D.destacado?'checked':''}> Destacar (aparece primero en su categoría)</label>
  </div>
  <div class="sfoot"><div class="row">${p?'<button class="btn d" data-a="delProd" id="delp">Eliminar</button>':''}</div><div class="row"><button class="btn" data-a="close">Cancelar</button><button class="btn p" data-a="saveProd">Guardar</button></div></div>`);
  drawPhotos();
